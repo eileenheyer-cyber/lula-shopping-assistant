@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lula shopping assistant</title>
+<meta name="claude:search" content="Case study of Lula, an AI shopping assistant for a German online gift shop. Explains the reasoning behind the project: what the model decides and what code decides, a real question followed through tool calling and RAG, the knowledge base, six decisions with alternatives, evaluation and limits. Pale lilac and ink, with diagrams.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17161b);--ink:light-dark(#1c1c1e,#f3f1f8);--soft:light-dark(#5c5c63,#b5b2bf);--lilac:light-dark(#e9e6f3,#2a2734);--line:light-dark(#cbc6da,#4a4658);--mark:light-dark(#5a3fa0,#bda9f5);--band:light-dark(#1c1c1e,#0c0b0f);--serif:"Cormorant Garamond",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Montserrat,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(40px,5vw,76px) max(20px,calc((100% - 1160px)/2))}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,4.6vw,52px)}h2{font-size:clamp(30px,3.6vw,40px);margin-bottom:14px}h3{font-size:25px;margin-bottom:8px}
+p{margin:0 0 14px;max-width:66ch}a{color:inherit;text-underline-offset:3px}
+a:focus-visible,.scroll:focus-visible{outline:2px solid var(--mark);outline-offset:3px}
+.lead{font-size:18px}.soft{color:var(--soft)}small,.small{font-size:14px;line-height:1.55}
+.lilac{background:var(--lilac)}figure{margin:0}figcaption{margin-top:14px;color:var(--soft);font-size:14px;line-height:1.55;max-width:74ch}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:clamp(28px,5vw,72px);align-items:start}
+.btn{display:inline-block;margin-top:10px;padding:12px 22px;background:var(--mark);color:var(--bg);font-weight:600;text-decoration:none}.by{font-weight:600;margin-bottom:12px}.hero .lead{margin-top:22px}.hero img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 32px;margin:clamp(32px,4vw,52px) 0 0}
+.facts div{border-top:1px solid var(--ink);padding-top:12px}dt{font-weight:600;margin-bottom:4px}dd{margin:0;font-size:15px}
+.skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;margin:24px 0 0;padding:0;list-style:none}
+.skills li{border-top:1px solid var(--line);padding:16px 0 20px;margin:0}.skills a{font-weight:600}.skills span{display:block;font-size:15px;color:var(--soft);margin-top:4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,64px)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.5vw,48px);margin-top:26px}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:28px}
+.split>div{padding:28px clamp(20px,3vw,36px)}.split .model{background:var(--bg)}.split .code{background:var(--mark);color:var(--bg)}
+ul{margin:0;padding-left:20px}li{margin-bottom:9px;max-width:62ch}
+.scroll{overflow-x:auto}.scroll svg{display:block;width:100%;min-width:940px;height:auto;margin-top:20px}
+.steps{margin:28px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:8px 48px;border-top:1px solid var(--line);padding:22px 0}
+.steps p{margin:0}.steps h3{margin:0 0 4px}
+code{font:500 14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.box{align-self:start;background:var(--lilac);padding:14px 18px}
+.hits{display:grid;gap:2px}.hits div{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1.1fr);gap:14px;background:var(--lilac);padding:9px 16px;font-size:15px}.hits .pick{background:var(--mark);color:var(--bg)}
+table{width:100%;border-collapse:collapse;margin-top:26px;font-size:15px;line-height:1.55}
+th{text-align:start;font-weight:600;padding:0 24px 12px 0}td{vertical-align:top;border-top:1px solid var(--line);padding:18px 24px 18px 0}
+td:first-child{width:27%}td b{display:block;margin-top:6px;color:var(--mark);font-weight:600}td em{font:600 21px/1.2 var(--serif)}
+.know{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:28px}
+.know>div{background:var(--bg);padding:24px}.know .small{margin:0 0 12px;color:var(--soft)}
+.nest{border:1px solid var(--mark);padding:12px 14px;margin-top:10px;font-size:15px}.nest b{font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:26px 0 0;padding:0;list-style:none}
+.flow li{border-top:3px solid var(--mark);padding-top:12px;margin:0;font-size:15px}.flow b{display:block}
+.res{display:grid;gap:24px;margin-top:28px}
+.res>div{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:8px 40px;align-items:center;border-top:1px solid var(--line);padding-top:20px}
+.res h3{margin:0 0 4px}.res p{margin:0}
+.bar{display:grid;grid-template-columns:64px minmax(0,1fr) 110px;gap:12px;align-items:center;font-size:15px;margin:6px 0}
+.bar i{display:block;height:20px;background:var(--line)}.bar .new{background:var(--mark)}.bar b{font-weight:600}
+.dark{background:var(--band);color:#f3f1f8}.dark p,.dark li{color:#d6d2e0}
+@media(max-width:900px){.hero,.two,.three,.split,.know,.res>div,.steps li{grid-template-columns:minmax(0,1fr)}.facts,.skills,.flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+table.stack thead{display:none}.stack tr{display:grid;border-top:1px solid var(--line);padding:16px 0}.stack td,.stack td:first-child{width:auto;border:0;padding:4px 0}.stack td[data-l]::before{content:attr(data-l) ": ";font-weight:600}}
+@media(max-width:520px){.facts,.skills,.flow{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:52px minmax(0,1fr) 92px;gap:8px;font-size:14px}.hits div{grid-template-columns:minmax(0,1fr) 44px}.hits span:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+
+<header class="lilac">
+  <div class="hero">
+    <div>
+      <p class="by">Yuanyuan Zhang · <a href="https://www.linkedin.com/in/yuanyuan-zhang-876176242/">LinkedIn</a></p>
+      <h1>Lula, a shopping assistant built not to invent products</h1>
+      <p class="lead">Lula answers customers of <a href="https://luandla.de">LUANDLA</a>, my own small German online shop for gifts and home products.</p>
+      <p class="lead">As the owner, I know that one wrong price costs more trust than one missing answer. That thought shaped the whole project: the model understands people, and the facts come from somewhere it can’t change.</p>
+      <p class="lead">This page shows how I got from that thought to a working assistant: the choices, what I tested, and what I’m still not sure about.</p>
+    </div>
+    <figure>
+      <img src="lula.jpg" width="1000" height="936" alt="Lula’s chat: a customer asks for a fresh scented candle as a gift under 30 euros. Lula shows two candles with photos and prices, 25 and 19 euros.">
+      <figcaption>The real chat window with a saved test answer. Photos and prices come from the shop, not from the model.</figcaption>
+    </figure>
+  </div>
+  <dl class="facts">
+    <div><dt>Status</dt><dd>Built and tested. One-month trial in the shop planned for January 2027.</dd></div>
+    <div><dt>My part</dt><dd>Shop owner and project lead: goals, rules, knowledge, test questions, judging answers, final decisions.</dd></div>
+    <div><dt>Built with</dt><dd>Python, FastAPI, OpenAI, WooCommerce, Notion, Langfuse, Docker, Azure</dd></div>
+    <div><dt>AI coding assistant</dt><dd>The code was written with Claude Code.</dd></div>
+  </dl>
+</header>
+
+<section>
+  <h2>AI engineering skills in this project</h2>
+  <ul class="skills">
+    <li><a href="#agent">Tool calling</a><span>The model chooses a tool, the code runs it, with a limit on rounds.</span></li>
+    <li><a href="#rag">Retrieval (RAG)</a><span>Keyword search and search by meaning, combined in a fixed order.</span></li>
+    <li><a href="#knowledge">Knowledge base design</a><span>One owner for every fact, approval before use, versions in Git.</span></li>
+    <li><a href="#evaluation">Evaluation</a><span>Search tests, rule tests, 54 customer questions, and reading the answers.</span></li>
+    <li><a href="#limits">Guardrails</a><span>Budgets and stock checked in code, read-only access, trick questions tested.</span></li>
+    <li><a href="#changed">Monitoring and cost</a><span>Every step recorded, so slow and expensive parts can be found.</span></li>
+  </ul>
+</section>
+
+<section class="lilac" id="thinking">
+  <h2>The main question: who is allowed to decide what?</h2>
+  <p>Every part of Lula follows one division. If a mistake would only sound clumsy, the model may decide. If a mistake would mislead a customer, code decides.</p>
+  <div class="split">
+    <div class="model"><h3>The model decides</h3><ul><li>What the customer probably means</li><li>Which words to search for, and whether to search again</li><li>Which of the found products suit the wish best</li><li>How to explain it, in the customer’s language</li></ul></div>
+    <div class="code"><h3>The code decides</h3><ul><li>Which products exist and are in stock</li><li>The price, and whether it fits the budget</li><li>Which shop rules always apply</li><li>Which photos, links and buttons are shown</li><li>When to stop searching and answer</li></ul></div>
+  </div>
+</section>
+
+<section id="agent">
+  <h2>Tool calling: the model asks, the code acts</h2>
+  <p>Customers describe needs, not product names. So the model may turn a wish into a search, look at the results and search again with better words. After at most four rounds it has to answer.</p>
+  <figure>
+    <div class="scroll" tabindex="0" role="region" aria-label="Agent diagram, scrolls sideways on small screens">
+    <svg viewBox="0 0 1160 468" role="img" aria-labelledby="lula-agent-title lula-agent-desc" font-family="Montserrat, Arial, sans-serif" fill="none" stroke="currentColor">
+      <title id="lula-agent-title">Lula’s agent and its tools</title>
+      <desc id="lula-agent-desc">A customer message goes through the API to the agent loop. The loop exchanges messages with the model and runs two tools: product search, which reads the live shop and approved notes, and shop policies. Every step is recorded in Langfuse.</desc>
+      <defs><marker id="la" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="currentColor" stroke="none"/></marker></defs>
+      <g stroke-width="1" stroke-opacity=".35"><rect x="380" y="8" width="504" height="332" rx="8"/><rect x="916" y="8" width="236" height="332" rx="8"/></g>
+      <g stroke-width="1.3">
+        <path d="M152,232H200" marker-end="url(#la)"/><path d="M340,232H404" marker-end="url(#la)"/>
+        <path d="M472,200V112" marker-end="url(#la)"/><path d="M512,112V200" marker-end="url(#la)"/>
+        <path d="M580,220H620Q628,220 628,212V172Q628,164 636,164H676" marker-end="url(#la)"/>
+        <path d="M580,244H620Q628,244 628,252V284Q628,292 636,292H676" marker-end="url(#la)"/>
+        <path d="M864,132H900Q908,132 908,124V100Q908,92 916,92H936" marker-end="url(#la)"/>
+        <path d="M864,176H936" marker-end="url(#la)"/><path d="M864,292H936" marker-end="url(#la)"/>
+        <path d="M492,264V388" stroke-dasharray="5,4" marker-end="url(#la)"/>
+      </g>
+      <g stroke-width="1.2">
+        <rect x="8" y="200" width="144" height="64" rx="4"/><rect x="200" y="200" width="140" height="64" rx="4"/>
+        <rect x="404" y="200" width="176" height="64" rx="4" style="fill:var(--mark);stroke:var(--mark)"/>
+        <rect x="404" y="48" width="176" height="64" rx="4"/>
+        <rect x="676" y="116" width="188" height="80" rx="4"/><rect x="676" y="260" width="188" height="64" rx="4"/>
+        <rect x="936" y="60" width="196" height="64" rx="4" style="fill:var(--lilac)"/><rect x="936" y="144" width="196" height="64" rx="4" style="fill:var(--lilac)"/><rect x="936" y="260" width="196" height="64" rx="4" style="fill:var(--lilac)"/>
+        <rect x="404" y="388" width="176" height="64" rx="4" stroke-dasharray="4,3"/>
+      </g>
+      <g stroke="none" fill="currentColor" font-size="14" font-weight="600" style="fill:var(--mark)"><text x="396" y="32">Agent with tool calling</text><text x="932" y="32">Sources of truth</text></g>
+      <g stroke="none" fill="currentColor" font-size="15" font-weight="600" text-anchor="middle">
+        <text x="80" y="228">Chat bubble</text><text x="270" y="228">API</text><text x="492" y="228" style="fill:var(--bg)">Agent loop</text><text x="492" y="76">OpenAI model</text>
+        <text x="770" y="142">search_products</text><text x="770" y="288">get_shop_policy</text>
+        <text x="1034" y="88">WooCommerce</text><text x="1034" y="172">Approved notes</text><text x="1034" y="288">Policy file</text><text x="492" y="416">Langfuse</text>
+      </g>
+      <g stroke="none" fill="currentColor" font-size="13" text-anchor="middle">
+        <text x="80" y="248">JavaScript</text><text x="270" y="248">limits, privacy</text><text x="492" y="248" style="fill:var(--bg)">max. 4 tool rounds</text><text x="492" y="96">asks or answers</text>
+        <text x="770" y="162">hybrid search, budget</text><text x="770" y="180">and stock filters</text><text x="770" y="308">shipping, returns …</text>
+        <text x="1034" y="108">live, read-only</text><text x="1034" y="192">from Notion</text><text x="1034" y="308">approved by the owner</text><text x="492" y="436">every step recorded</text>
+        <text x="464" y="160" text-anchor="end">results</text><text x="520" y="160" text-anchor="start">tool call</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>The loop is small and written for this project, so its steps can be tested with a fake model at no cost. If a tool fails, the model receives an error message and tells the customer, instead of guessing.</figcaption>
+  </figure>
+</section>
+
+<section class="lilac" id="rag">
+  <h2>Retrieval: exact words first, then meaning</h2>
+  <p>Keyword search is precise, but it often misses wishes like “something cosy”. Search by meaning understands “cosy”, but can put a similar product above the right one. So both are used, in a fixed order that can be explained.</p>
+  <figure>
+    <div class="scroll" tabindex="0" role="region" aria-label="Retrieval diagram, scrolls sideways on small screens">
+    <svg viewBox="0 0 1160 376" role="img" aria-labelledby="lula-rag-title lula-rag-desc" font-family="Montserrat, Arial, sans-serif" fill="none" stroke="currentColor">
+      <title id="lula-rag-title">Lula’s retrieval steps</title>
+      <desc id="lula-rag-desc">In advance, shop text and approved notes become one text per product and then embeddings. For each question, fixed filters are applied, keyword search and search by meaning run, results are ordered with exact matches first, and shop rules are applied.</desc>
+      <defs><marker id="lr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="currentColor" stroke="none"/></marker></defs>
+      <path d="M8,140H1152" stroke-opacity=".3"/>
+      <g stroke-width="1.3">
+        <path d="M204,80H248" marker-end="url(#lr)"/><path d="M444,80H488" marker-end="url(#lr)"/>
+        <path d="M586,112V188" stroke-dasharray="5,4" marker-end="url(#lr)"/>
+        <path d="M204,276H248" marker-end="url(#lr)"/>
+        <path d="M444,264H458Q466,264 466,256V228Q466,220 474,220H488" marker-end="url(#lr)"/>
+        <path d="M444,288H458Q466,288 466,296V328Q466,336 474,336H488" marker-end="url(#lr)"/>
+        <path d="M684,220H698Q706,220 706,228V256Q706,264 714,264H728" marker-end="url(#lr)"/>
+        <path d="M684,336H698Q706,336 706,328V296Q706,288 714,288H728" marker-end="url(#lr)"/>
+        <path d="M924,276H968" marker-end="url(#lr)"/>
+      </g>
+      <g stroke-width="1.2" style="fill:var(--bg)">
+        <rect x="8" y="48" width="196" height="64" rx="4"/><rect x="248" y="48" width="196" height="64" rx="4"/><rect x="488" y="48" width="196" height="64" rx="4"/>
+        <rect x="8" y="244" width="196" height="64" rx="4"/><rect x="248" y="244" width="196" height="64" rx="4"/>
+        <rect x="488" y="188" width="196" height="64" rx="4"/><rect x="488" y="304" width="196" height="64" rx="4"/>
+        <rect x="728" y="236" width="196" height="80" rx="4" style="fill:var(--mark);stroke:var(--mark)"/><rect x="968" y="244" width="184" height="64" rx="4"/>
+      </g>
+      <g stroke="none" fill="currentColor" font-size="14" font-weight="600" style="fill:var(--mark)"><text x="8" y="28">Prepared in advance</text><text x="8" y="172">For every question</text></g>
+      <g stroke="none" fill="currentColor" font-size="15" font-weight="600" text-anchor="middle">
+        <text x="106" y="76">Shop text + notes</text><text x="346" y="76">One text per product</text><text x="586" y="76">Embeddings</text>
+        <text x="106" y="272">Search query</text><text x="346" y="272">Fixed filters</text><text x="586" y="216">Search by meaning</text><text x="586" y="332">Keyword search</text>
+        <text x="826" y="262" style="fill:var(--bg)">Order by certainty</text><text x="1060" y="272">Shop rules</text>
+      </g>
+      <g stroke="none" fill="currentColor" font-size="13" text-anchor="middle">
+        <text x="106" y="96">linked by product ID</text><text x="346" y="96">renewed when it changes</text><text x="586" y="96">meaning as numbers</text>
+        <text x="106" y="292">written by the model</text><text x="346" y="292">stock, budget, “without”</text><text x="586" y="236">fills open places</text><text x="586" y="352">German compound words</text>
+        <text x="826" y="282" style="fill:var(--bg)">all words, key words,</text><text x="826" y="300" style="fill:var(--bg)">meaning, common words</text><text x="1060" y="292">owner decisions</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Each result tells the model how it was found and which search words are missing. If the embedding service is down, keyword search still works.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>One real question, step by step</h2>
+  <ol class="steps">
+    <li><div><h3>The customer asks</h3></div><p class="lead">“I’m looking for a scented candle as a gift, something fresh, under 30 euros.”</p></li>
+    <li><div><h3>The model calls a tool</h3><p class="soft small">It translates the wish into German shop words and adds “citrus” by itself.</p></div><div class="box"><code>search_products(query: "Duftkerze frisch Zitrus Geschenk", max_price: 30)</code></div></li>
+    <li><div><h3>The search answers</h3><p class="soft small">The first hit is a trap: a wax bar that is fresh and citrus, but not a candle. The search says so.</p></div>
+      <div class="hits"><div><span>Su, scented wax bar</span><span>€12</span><span>keywords, “candle” missing</span></div><div><span>Christmas wreath candle</span><span>€24</span><span>similar meaning</span></div><div class="pick"><span>Clara, scented candle</span><span>€25</span><span>similar meaning</span></div><div class="pick"><span>Serenity, porcelain candle</span><span>€19</span><span>similar meaning</span></div></div></li>
+    <li><div><h3>The model checks and chooses</h3></div><p>It searches a second time with other words. Then it leaves out the wax bar and the Christmas candle and recommends Clara and Serenity, both within the budget.</p></li>
+  </ol>
+  <p class="soft small">Question, tool calls and answer from the test run of 26 December 2026. Search results replayed on 28 December, first four of eight shown. Purple: recommended by Lula.</p>
+</section>
+
+<section class="lilac" id="knowledge">
+  <h2>The knowledge base: every fact has one owner</h2>
+  <p>It is tempting to collect everything about a product in one place. But copied facts grow old. One note said a candle burns “over 100 hours”, while the shop said 150. So knowledge is sorted by who is responsible for it.</p>
+  <div class="know">
+    <div><h3>Facts</h3><p class="small">What is true? Owner: the shop system</p><p>Price, stock, size, scent, material. Read live from WooCommerce. Notes should add to them, not repeat them.</p></div>
+    <div><h3>Context</h3><p class="small">When does it suit someone? Owner: Notion, approved by hand</p>
+      <div class="nest"><b>6 categories</b>, for example when a wax bar suits better than a candle
+        <div class="nest"><b>8 brands</b>, their story and style
+          <div class="nest"><b>15 product families</b>, what they share
+            <div class="nest"><b>15 product notes</b>, only what the shop text doesn’t say</div></div></div></div></div>
+    <div><h3>Decisions</h3><p class="small">What does the shop want? Owner: rules stored as data</p><p>What to show first, what never to recommend, and 7 policy topics such as shipping and returns. Code applies the product rules.</p></div>
+  </div>
+  <ol class="flow">
+    <li><b>Write</b>A note in a fixed place in Notion</li><li><b>Approve</b>Only approved notes are meant for live use</li><li><b>Compare</b>A script lists every change and asks first</li><li><b>Test</b>If a check fails, the old version comes back</li><li><b>Version</b>Saved in Git, so changes can be traced</li>
+  </ol>
+  <p style="margin-top:26px">After a check of all 22 product notes against the shop, I removed 7 that mostly repeated it. Search quality stayed the same, with less text to maintain.</p>
+</section>
+
+<section id="decisions">
+  <h2>Six decisions, and what would change them</h2>
+  <table class="stack">
+    <thead><tr><th>Question and choice</th><th>Also considered</th><th>Reason</th><th>I would rethink it when</th></tr></thead>
+    <tbody id="dec"></tbody>
+  </table>
+</section>
+
+<section class="lilac" id="evaluation">
+  <h2>How I know whether it works</h2>
+  <p>Each layer is tested on its own, from cheap to expensive. Search is measured before and after every change. Fixed rules have free tests. Customer questions run through the real model. And the answers are read, because a check can’t tell good advice from bland advice.</p>
+  <div class="res" id="res"></div>
+  <p class="soft small" style="margin-top:28px">Cost: average of 52 recorded messages with the first model, and of the final test run with the new one. Search time: the slow case, when the product list had to be downloaded first.</p>
+</section>
+
+<section id="changed">
+  <h2>Where testing changed my mind</h2>
+  <div class="three">
+    <div><h3>The best score wasn’t the best model</h3><p>The cheapest model passed 10 of 10 automatic checks, more than the others. But reading its answers showed thin gift ideas. I chose the model in the middle, which passed 9 of 10 and gave better advice.</p></div>
+    <div><h3>The slow part wasn’t the AI search</h3><p>Monitoring showed that 6.4 of 7.1 seconds went into downloading the product list. Now it is loaded at the start and refreshed in the background. No faster model was needed.</p></div>
+    <div><h3>“You may” is not an instruction</h3><p>Lula was allowed to suggest a small extra when little was missing for free shipping. The model ignored it. Written as a clear step, “search once more”, it worked.</p></div>
+  </div>
+</section>
+
+<section class="dark" id="limits">
+  <div class="two">
+    <div>
+      <h2>What protects customers</h2>
+      <ul>
+        <li>Lula can read the shop but can’t change prices or orders.</li>
+        <li>Purchase prices and supplier data live in a separate project. What isn’t there can’t be revealed.</li>
+        <li>15 trick conversations, such as fake discounts and “ignore your rules”, showed no serious problem. Three small weaknesses led to tighter rules.</li>
+        <li>Email addresses and phone numbers are masked before a chat is recorded.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What I don’t know yet</h2>
+      <ul>
+        <li>Whether customers find Lula useful. No customer has used her so far.</li>
+        <li>How well she handles questions I didn’t think of. The tests are small: 13 searches and 54 questions, some of which were also used to improve her.</li>
+        <li>Whether the advice sells anything. The January trial will show real questions, use and cost.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer class="lilac">
+  <h2>Next</h2>
+  <p>Start Lula on Azure, finish the privacy texts and run the one-month trial. After that, this page gets a short video and the results from real customers, good or bad.</p>
+  <p class="soft small">As of 28 December 2026. Lula’s code and knowledge are private because they belong to my running shop. I’m happy to walk through them on a call.</p>
+  <p><a class="btn" href="https://www.linkedin.com/in/yuanyuan-zhang-876176242/">Contact me on LinkedIn</a></p>
+</footer>
+
+<script>
+{
+  const decisions = [
+    ["How does the model reach products?", "It calls a search tool", "One fixed search per message", "Customers describe needs. The model can rephrase and search again.", "speed or cost matters more than flexibility"],
+    ["Keywords or meaning?", "Both, in a fixed order", "Keywords only; one mixed score; separate embeddings for the notes (tested, no gain)", "Exact matches should win, and I can explain every position.", "there are many more products and real click data"],
+    ["Where are the embeddings stored?", "In memory, with a small file", "A vector database", "About 50 products. A database would add work and no benefit.", "there are about 10,000 products or several services"],
+    ["Where do shop rules live?", "In data, applied by code", "In the instructions for the model", "An instruction is a request. Code is a rule, and it can be tested.", "never, for rules that must always hold"],
+    ["Use an agent framework?", "No, a small loop of its own", "LangChain and similar", "Two tools and at most four rounds. Easier to understand and test.", "agents need branches or hand work to each other"],
+    ["Which model?", "The middle one, about 0.7 cents a message", "A stronger one at 2.5 cents; a very cheap one at 0.07 cents", "Good advice at a price a small shop can pay.", "real customer questions show a weakness"],
+  ];
+  document.getElementById("dec").innerHTML = decisions.map(([question, choice, other, why, when]) =>
+    `<tr><td><em>${question}</em><b>${choice}</b></td><td data-l="Also considered">${other}</td><td data-l="Reason">${why}</td><td data-l="Rethink when">${when}</td></tr>`).join("");
+
+  // width: share of the longer bar in each pair
+  const results = [
+    ["Right product first", "After adding search by meaning.", ["Before", 92, "12 of 13"], ["Now", 100, "13 of 13"]],
+    ["Customer questions passed", "All 54 with the new model. After the fixes, 41 were run again.", ["Full run", 94, "51 of 54"], ["Re-run", 100, "41 of 41"]],
+    ["Cost per message", "After comparing models.", ["Before", 100, "4.2 cents"], ["Now", 16, "0.7 cents"]],
+    ["Product search time", "After finding the slow step.", ["Before", 100, "7.1 s"], ["Now", 2.5, "under 0.2 s"]],
+  ];
+  const bar = ([label, width, value], isNew) =>
+    `<div class="bar"><span>${label}</span><i class="${isNew ? "new" : ""}" style="width:${width}%"></i><b>${value}</b></div>`;
+  document.getElementById("res").innerHTML = results.map(([name, note, before, now]) =>
+    `<div><div><h3>${name}</h3><p class="soft">${note}</p></div><div>${bar(before)}${bar(now, true)}</div></div>`).join("");
+}
+</script>
+</body>
+</html>
