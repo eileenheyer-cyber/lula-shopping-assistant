@@ -2,7 +2,7 @@
 
 Lula is an AI shopping assistant for [LUANDLA](https://luandla.de), my own small German online shop for gifts and home products. The model understands the customer and writes the answer. Products, prices and budget limits come from code and live shop data.
 
-**[Read the case study](https://eileenheyer-cyber.github.io/lula-shopping-assistant/)**: what went wrong on the way, what I changed, how I tested it, and what I don't know yet.
+**[Read the case study](https://eileenheyer-cyber.github.io/Yuanyuan_zhang.github.io/lula/)**: what went wrong on the way, what I changed, how I tested it, and what I don't know yet.
 
 ![Lula recommends two candles under 30 euros](lula.jpg)
 
@@ -14,7 +14,7 @@ Built and tested. A one-month trial in the shop is planned for January 2027, so 
 
 | File | What it shows |
 |---|---|
-| `index.html` | The case study |
+| `index.html` | Forwards the old link to the case study |
 | `shared/agent_loop.py` | The tool-calling loop: the model asks for a tool, the code runs it, for at most four rounds |
 | `shared/observability.py` | Monitoring with Langfuse; email addresses and phone numbers are masked before anything is sent |
 | `tests/test_agent_loop.py` | Tests for the loop with a fake model |
