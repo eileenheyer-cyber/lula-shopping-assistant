@@ -2,13 +2,13 @@
 
 Lula is an AI shopping assistant for [LUANDLA](https://luandla.de), my own small German online shop for gifts and home products. The model understands the customer and writes the answer. Products, prices and budget limits come from code and live shop data.
 
-**[Read the case study](https://eileenheyer-cyber.github.io/Yuanyuan_zhang.github.io/lula/)**: what went wrong on the way, what I changed, how I tested it, and what I don't know yet.
+**[Read the case study](https://eileenheyer-cyber.github.io/Yuanyuan_zhang.github.io/lula/)** ([auf Deutsch](https://eileenheyer-cyber.github.io/Yuanyuan_zhang.github.io/lula/de.html)): what went wrong on the way, what I changed, how I tested and deployed it, and what I don't know yet.
 
 ![Lula recommends two candles under 30 euros](lula.jpg)
 
 ## Status
 
-Built and tested. A one-month trial in the shop is planned for January 2027, so there are no results from real customers yet.
+Live on [luandla.de](https://luandla.de) since 1 January 2027, as a one-month trial. It has only just started, so there are no results from real customers yet.
 
 ## What is in this repository
 
